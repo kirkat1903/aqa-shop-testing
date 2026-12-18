@@ -1,0 +1,61 @@
+name: AQA Shop - UI regression tests
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  selenium-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install test dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Check that the supplied service binary is committed
+        run: test -s service/aqa-shop.jar
+
+      - name: Start application stack
+        run: docker compose up -d
+
+      - name: Wait for web application
+        run: |
+          for i in $(seq 1 90); do
+            if curl --fail --silent --show-error http://localhost:8080/ >/dev/null 2>&1; then
+              echo 'Application is ready'
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose ps
+          docker compose logs --tail=100
+          exit 1
+
+      - name: Run Pytest + Selenium (regressions intentionally fail)
+        env:
+          HEADLESS: '1'
+          BASE_URL: http://localhost:8080
+        run: python -m pytest -v
+
+      - name: Upload screenshots of failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-failure-screenshots
+          path: artifacts/screenshots/
+          if-no-files-found: ignore
+
+      - name: Show logs and stop containers
+        if: always()
+        run: |
+          docker compose ps || true
+          docker compose logs --tail=60 || true
+          docker compose down -v || true
