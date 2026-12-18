@@ -1,0 +1,12 @@
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.venv/
+venv/
+.env
+.idea/
+.vscode/
+artifacts/
+*.log
+.DS_Store
+service/gate-simulator/node_modules/

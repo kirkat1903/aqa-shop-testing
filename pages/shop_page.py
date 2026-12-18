@@ -4,6 +4,8 @@ The bundled frontend does not expose data-test-id attributes.
 The current form has exactly five inputs in a documented order; if the
 frontend changes, adjust the selectors here rather than in test cases.
 """
+from datetime import date
+
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
@@ -35,7 +37,7 @@ class ShopPage:
         self.wait.until(EC.visibility_of_element_located(self.FORM))
         return self
 
-    def fill_card(self, *, number: str, month: str = "12", year: str = "27",
+    def fill_card(self, *, number: str, month: str = "12", year: str | None = None,
                   holder: str = "IVAN IVANOV", cvc: str = "123"):
         form = self.driver.find_element(*self.FORM)
         inputs = form.find_elements(*self.INPUTS)
@@ -44,6 +46,7 @@ class ShopPage:
             "Проверьте селекторы в pages/shop_page.py"
         )
         # For a masked card-number input, enter digits without separators.
+        year = year if year is not None else f"{(date.today().year + 1) % 100:02d}"
         values = (number.replace(" ", ""), month, year, holder, cvc)
         for field, value in zip(inputs, values):
             field.clear()

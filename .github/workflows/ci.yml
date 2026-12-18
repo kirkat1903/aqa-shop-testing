@@ -21,8 +21,11 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install -r requirements.txt
 
-      - name: Check service binary
-        run: test -s service/aqa-shop.jar
+      - name: Check supplied service files
+        run: |
+          for file in service/aqa-shop.jar service/gate-simulator/{app.js,data.json,package.json,package-lock.json}; do
+            test -s "$file" || { echo "Missing or empty: $file"; exit 1; }
+          done
 
       - name: Start application
         run: docker compose up -d
@@ -43,16 +46,19 @@ jobs:
         env:
           HEADLESS: '1'
           BASE_URL: http://localhost:8080
-        run: python -m pytest -v
+        run: python -m pytest -v --junitxml=artifacts/junit.xml
 
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: selenium-failure-screenshots
-          path: artifacts/screenshots/
+          name: selenium-test-results
+          path: artifacts/
           if-no-files-found: ignore
 
-      - name: Stop containers
+      - name: Show logs and stop containers
         if: always()
-        run: docker compose down -v
+        run: |
+          docker compose ps || true
+          docker compose logs --tail=80 || true
+          docker compose down -v
